@@ -1,0 +1,705 @@
+zabbix_export:
+  version: '7.4'
+  template_groups:
+    - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
+      name: Templates/Applications
+    - uuid: 559c60a338f34269a66d879894db4958
+      name: Templates/Backups
+    - uuid: b5c77d37433a4c16a169533ed0057d12
+      name: Templates/Services
+  templates:
+    - uuid: dd2246c0b3b64e41b8ebf131c1c90389
+      template: 'Duplicati Backups'
+      name: 'Duplicati Backups'
+      description: 'Template que monitora os trabalhos de backup do duplicati.'
+      templates:
+        - name: 'Systemd by Zabbix agent 2'
+      groups:
+        - name: Templates/Applications
+        - name: Templates/Backups
+        - name: Templates/Services
+      items:
+        - uuid: 0631d443583c4b93ad72f8845583006d
+          name: 'Duplicati: psk agent status'
+          type: TRAP
+          key: duplicati.psk.agent.status
+          value_type: TEXT
+          triggers:
+            - uuid: 619928bd6cc447418833a7c088377ec4
+              expression: 'nodata(/Duplicati Backups/duplicati.psk.agent.status,1h)=1 and find(/Duplicati Backups/duplicati.psk.agent.status,,"like","False")=1'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'nodata(/Duplicati Backups/duplicati.psk.agent.status,1h)=0 and find(/Duplicati Backups/duplicati.psk.agent.status,,"like","True")=1'
+              name: 'Duplicati PSK encryption for Agent not working'
+              priority: AVERAGE
+              description: 'Duplicati PSK isn''t properly configurated for zabbix agent2.'
+        - uuid: 87be2bd6ac9f4eadb0e37a92f5a5f6bd
+          name: 'Duplicati: psk trapper status'
+          type: TRAP
+          key: duplicati.psk.trapper.status
+          value_type: TEXT
+          triggers:
+            - uuid: ebe72822c6574c80abf9191178595a1a
+              expression: 'nodata(/Duplicati Backups/duplicati.psk.trapper.status,1h)=1 and find(/Duplicati Backups/duplicati.psk.trapper.status,,"like","False")=1'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'nodata(/Duplicati Backups/duplicati.psk.trapper.status,1h)=0 and find(/Duplicati Backups/duplicati.psk.trapper.status,,"like","True")=1'
+              name: 'Duplicati PSK encryption for Trapper not working'
+              priority: AVERAGE
+              description: 'Duplicati PSK isn''t properly configurated for zabbix_sender.'
+      discovery_rules:
+        - uuid: f1651dee5df545b0801c6c169054cd99
+          name: 'Duplicati: job discovery'
+          type: TRAP
+          key: duplicati.backup.discovery
+          lifetime: 90d
+          enabled_lifetime_type: DISABLE_AFTER
+          enabled_lifetime: 7d
+          description: 'Regra de descoberta dos trabalhos de backup.'
+          item_prototypes:
+            - uuid: 539291e90d464878a8eeac04e48b5538
+              name: 'Duplicati Job {#JOB_ID}: backend backup count'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.backup_count[{#JOB_ID}]'
+              trends: 7d
+            - uuid: bed95f8ead864b11acf175516eea2cc5
+              name: 'Duplicati Job {#JOB_ID}: backend bytes downloaded'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.bytes.downloaded[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: a0db5a8350b34697980d01e5e2b1c7d3
+              name: 'Duplicati Job {#JOB_ID}: backend bytes uploaded'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.bytes.uploaded[{#JOB_ID}]'
+              trends: 7d
+              units: B
+              trigger_prototypes:
+                - uuid: 9f40cdc90aa0402d9ab369dab44986ac
+                  expression: 'last(/Duplicati Backups/duplicati.job.backup.backend.bytes.uploaded[{#JOB_ID}]) > {$UPLOAD.VOLUME.MAX:"{#JOB_ID}"}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'last(/Duplicati Backups/duplicati.job.backup.backend.bytes.uploaded[{#JOB_ID}]) < ({$UPLOAD.VOLUME.MAX:"{#JOB_ID}"} * 0.5)'
+                  correlation_mode: TAG_VALUE
+                  correlation_tag: 'duplicati_job_{#JOB_ID}'
+                  name: 'Duplicati job {#JOB_ID}: Unusually large upload volume'
+                  priority: INFO
+                  description: 'Job {#JOB_ID} uploaded an unusually large amount of data. This might indicate a full backup instead of an incremental one.'
+            - uuid: de86afeb5cb343f68943ce74e2522a60
+              name: 'Duplicati Job {#JOB_ID}: backend calls'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.calls[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 6a19ff7efaf7406c9bc1f36254882720
+              name: 'Duplicati Job {#JOB_ID}: backend errors count'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.errors[{#JOB_ID}]'
+              trends: 7d
+            - uuid: e0ee9cadcf83460a915f3318895b0b58
+              name: 'Duplicati Job {#JOB_ID}: backend files deleted'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.files.deleted[{#JOB_ID}]'
+              trends: 7d
+            - uuid: b72f08a75d8a433d9586f531d3db4cfc
+              name: 'Duplicati Job {#JOB_ID}: backend files downloaded'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.files.downloaded[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 107bf537c9004e4a9b28b2c945b5c39f
+              name: 'Duplicati Job {#JOB_ID}: backend files known'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.files.known[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 2792f6dfa2a443488f48071590b80290
+              name: 'Duplicati Job {#JOB_ID}: backend files known size'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.files.known_size[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: 3726c4c77ca44461a636bd1f56f977ee
+              name: 'Duplicati Job {#JOB_ID}: backend files unknown'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.files.unknown[{#JOB_ID}]'
+              trends: 7d
+              trigger_prototypes:
+                - uuid: 9d8809e98d89482aa221ebfb284452e4
+                  expression: 'last(/Duplicati Backups/duplicati.job.backup.backend.files.unknown[{#JOB_ID}]) > {$UNKNOWN.FILES.THRESHOLD}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'last(/Duplicati Backups/duplicati.job.backup.backend.files.unknown[{#JOB_ID}]) <= {$UNKNOWN.FILES.THRESHOLD}'
+                  correlation_mode: TAG_VALUE
+                  correlation_tag: 'duplicati_job_{#JOB_ID}'
+                  name: 'Duplicati job {#JOB_ID}: Unknown files in backup repository'
+                  priority: INFO
+                  description: 'There are more than {$UNKNOWN.FILES.THRESHOLD} files in the backend repository for job {#JOB_ID} that are not known to Duplicati. These may be orphaned files from old backup sets.'
+            - uuid: 65674ef525824c95ac2f4e95d99b78e8
+              name: 'Duplicati Job {#JOB_ID}: backend files unknown size'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.files.unknown_size[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: 9a447caf77bd4b0b96c9ff5e5b9115ba
+              name: 'Duplicati Job {#JOB_ID}: backend files uploaded'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.files.uploaded[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 5cde5c261c71420e9b3bb4e34d8c1834
+              name: 'Duplicati Job {#JOB_ID}: backend folders created'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.folders.created[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 7d5f8e9d3da2482ab97b4b371deffe3b
+              name: 'Duplicati Job {#JOB_ID}: backend interrupted'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.interrupted[{#JOB_ID}]'
+              value_type: TEXT
+            - uuid: 98d59516aff14ac58b4c87ebb1b63f99
+              name: 'Duplicati Job {#JOB_ID}: backend messages count'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.messages[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 7ee9a2d09a664207ad59cf6fa98f735f
+              name: 'Duplicati Job {#JOB_ID}: backend quota assigned'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.quota.assigned[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: eef74b2967634535bff0cab11de70529
+              name: 'Duplicati Job {#JOB_ID}: backend quota error'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.quota.error[{#JOB_ID}]'
+              value_type: TEXT
+            - uuid: e594e5d503c340aa9a4f5124e50ec62b
+              name: 'Duplicati Job {#JOB_ID}: backend quota free'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.quota.free[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: 115bd65f4d344e0d9f934e5db03c4da7
+              name: 'Duplicati Job {#JOB_ID}: backend quota total'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.quota.total[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: 27503ddab8d84eb792403a20e48bf526
+              name: 'Duplicati Job {#JOB_ID}: backend quota warning'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.quota.warning[{#JOB_ID}]'
+              value_type: TEXT
+            - uuid: 8bb6769b20b6490c8d2bf706da7503dc
+              name: 'Duplicati Job {#JOB_ID}: backend parsed result'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.result[{#JOB_ID}]'
+              value_type: TEXT
+              trigger_prototypes:
+                - uuid: 499220c4a4c64a1da2b08a462fbb1dcb
+                  expression: 'find(/Duplicati Backups/duplicati.job.backup.backend.result[{#JOB_ID}],,"like","Error|Fatal")=1'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'find(/Duplicati Backups/duplicati.job.backup.backend.result[{#JOB_ID}],,"like","Success|Warning")=1'
+                  correlation_mode: TAG_VALUE
+                  correlation_tag: 'duplicati_job_{#JOB_ID}'
+                  name: 'Duplicati job {#JOB_ID}: Backup backend operation failed'
+                  priority: HIGH
+                  description: 'Backend operation for job {#JOB_ID} failed. Check storage connectivity, credentials, or permissions.'
+            - uuid: 22b4d83f7ae0415fb40e417e1672856c
+              name: 'Duplicati Job {#JOB_ID}: backend retry'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.retry[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 52e9cc434d834f2ea901a8a4d7786958
+              name: 'Duplicati Job {#JOB_ID}: backend time begin'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.time.begin[{#JOB_ID}]'
+              trends: 7d
+              units: unixtime
+            - uuid: ef941824c2cf458e84669d474bf5713f
+              name: 'Duplicati Job {#JOB_ID}: backend time duration'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.time.duration[{#JOB_ID}]'
+              trends: 7d
+              units: s
+            - uuid: 99951bfe628c4486b45e37c16dbd467c
+              name: 'Duplicati Job {#JOB_ID}: backend time end'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.time.end[{#JOB_ID}]'
+              trends: 7d
+              units: unixtime
+            - uuid: 0ee76da6a1684de7961f7bf8070f7d8c
+              name: 'Duplicati Job {#JOB_ID}: backend time last backup'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.time.last_backup[{#JOB_ID}]'
+              trends: 7d
+              units: unixtime
+            - uuid: 3f970ed24a3743d99a86891404a117e5
+              name: 'Duplicati Job {#JOB_ID}: backend warnings count'
+              type: TRAP
+              key: 'duplicati.job.backup.backend.warnings[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 863e7d6e99a54b74b37e8c2e93bf44a5
+              name: 'Duplicati Job {#JOB_ID}: errors count'
+              type: TRAP
+              key: 'duplicati.job.backup.errors[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 61081ee57aeb470496c6818f9778fa61
+              name: 'Duplicati Job {#JOB_ID}: fatal'
+              type: TRAP
+              key: 'duplicati.job.backup.fatal[{#JOB_ID}]'
+              value_type: TEXT
+            - uuid: c3c778fae231473e9eb084d437df9bb5
+              name: 'Duplicati Job {#JOB_ID}: files added'
+              type: TRAP
+              key: 'duplicati.job.backup.files.added[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 1c844d58d9ef44d6aa76deb67cff7ad7
+              name: 'Duplicati Job {#JOB_ID}: files added size'
+              type: TRAP
+              key: 'duplicati.job.backup.files.added_size[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: eb52dd38a48d42d6879577a60106da21
+              name: 'Duplicati Job {#JOB_ID}: files deleted'
+              type: TRAP
+              key: 'duplicati.job.backup.files.deleted[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 1082407b95624472a85b6d278e42caf3
+              name: 'Duplicati Job {#JOB_ID}: files deleted size'
+              type: TRAP
+              key: 'duplicati.job.backup.files.deleted_size[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: 9a3fac306fbc4246bbfe231bea66f915
+              name: 'Duplicati Job {#JOB_ID}: files examined'
+              type: TRAP
+              key: 'duplicati.job.backup.files.examined[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 391d3ac5482b4885b198b58ac2cc0dee
+              name: 'Duplicati Job {#JOB_ID}: files examined size'
+              type: TRAP
+              key: 'duplicati.job.backup.files.examined_size[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: b84da1f56b674e7695fbe2707edf4fd4
+              name: 'Duplicati Job {#JOB_ID}: files modified'
+              type: TRAP
+              key: 'duplicati.job.backup.files.modified[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 8dbb67ea0fc14fcfa9407caf95d06f02
+              name: 'Duplicati Job {#JOB_ID}: files modified size'
+              type: TRAP
+              key: 'duplicati.job.backup.files.modified_size[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: c4bfeb63f9924be291b52cbe9478aecb
+              name: 'Duplicati Job {#JOB_ID}: files not processed'
+              type: TRAP
+              key: 'duplicati.job.backup.files.not_processed[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 2b0cf5b22d844dfaa226402ce36c1816
+              name: 'Duplicati Job {#JOB_ID}: files opened'
+              type: TRAP
+              key: 'duplicati.job.backup.files.opened[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 7835ff4ec35a43a5afb9d5eb5124f7d1
+              name: 'Duplicati Job {#JOB_ID}: files opened size'
+              type: TRAP
+              key: 'duplicati.job.backup.files.opened_size[{#JOB_ID}]'
+              trends: 7d
+              units: B
+            - uuid: 13e93a4b2b60427eac7e4c8106344e08
+              name: 'Duplicati Job {#JOB_ID}: files too large'
+              type: TRAP
+              key: 'duplicati.job.backup.files.too_large[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 4bd2d648e499401796f126fdbbe72676
+              name: 'Duplicati Job {#JOB_ID}: files with error'
+              type: TRAP
+              key: 'duplicati.job.backup.files.with_error[{#JOB_ID}]'
+              trends: 7d
+              trigger_prototypes:
+                - uuid: c4f3afb9fc2844a694f5a10789db5048
+                  expression: 'last(/Duplicati Backups/duplicati.job.backup.files.with_error[{#JOB_ID}])>{$FILES.ERROR.THRESHOLD}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'last(/Duplicati Backups/duplicati.job.backup.files.with_error[{#JOB_ID}])<{$FILES.ERROR.THRESHOLD}'
+                  correlation_mode: TAG_VALUE
+                  correlation_tag: 'duplicati_job_{#JOB_ID}'
+                  name: 'Duplicati Job {#JOB_ID}: Files with errors'
+                  priority: INFO
+                  description: 'Backup job {#JOB_ID} has files with errors.'
+            - uuid: 32e88f4e0c1c428d89c35be01118760f
+              name: 'Duplicati Job {#JOB_ID}: folders added'
+              type: TRAP
+              key: 'duplicati.job.backup.folders.added[{#JOB_ID}]'
+              trends: 7d
+            - uuid: d56fd0d4f1d14dd6a2464a26173c0d9b
+              name: 'Duplicati Job {#JOB_ID}: folders deleted'
+              type: TRAP
+              key: 'duplicati.job.backup.folders.deleted[{#JOB_ID}]'
+              trends: 7d
+            - uuid: dc58558526534d9a937b99259ce09043
+              name: 'Duplicati Job {#JOB_ID}: folders modified'
+              type: TRAP
+              key: 'duplicati.job.backup.folders.modified[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 5b791963b2b248a1abd3eb02fb41ad5d
+              name: 'Duplicati Job {#JOB_ID}: interrupted'
+              type: TRAP
+              key: 'duplicati.job.backup.interrupted[{#JOB_ID}]'
+              value_type: TEXT
+              trigger_prototypes:
+                - uuid: 3ac2c6cbc2f04747aa73d1e871d00ca2
+                  expression: 'find(/Duplicati Backups/duplicati.job.backup.interrupted[{#JOB_ID}],,"like","True")=1'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'find(/Duplicati Backups/duplicati.job.backup.interrupted[{#JOB_ID}],,"like","False")=1'
+                  correlation_mode: TAG_VALUE
+                  correlation_tag: 'duplicati_job_{#JOB_ID}'
+                  name: 'Duplicati job {#JOB_ID}: Backup interrupted'
+                  priority: WARNING
+                  description: 'Backup job {#JOB_ID} was interrupted.'
+            - uuid: 8e9b0157cf264976bc147d8f85de414d
+              name: 'Duplicati Job {#JOB_ID}: messages count'
+              type: TRAP
+              key: 'duplicati.job.backup.messages[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 4b326c29992e4ec2a30d2c4e59fa1888
+              name: 'Duplicati Job {#JOB_ID}: raw log'
+              type: TRAP
+              key: 'duplicati.job.backup.raw[{#JOB_ID}]'
+              value_type: TEXT
+            - uuid: e2ed86e27b014def86b2559a3014197e
+              name: 'Duplicati Job {#JOB_ID}: parsed result'
+              type: TRAP
+              key: 'duplicati.job.backup.result[{#JOB_ID}]'
+              value_type: TEXT
+              trigger_prototypes:
+                - uuid: 8ad253326780473b9679d613c96e69a9
+                  expression: 'find(/Duplicati Backups/duplicati.job.backup.result[{#JOB_ID}],,"like","Warning")=1'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'find(/Duplicati Backups/duplicati.job.backup.result[{#JOB_ID}],,"like","Success")=1'
+                  correlation_mode: TAG_VALUE
+                  correlation_tag: 'duplicati_job_{#JOB_ID}'
+                  name: 'Duplicati job {#JOB_ID}: Backup warning'
+                  priority: WARNING
+                  description: 'Backup job {#JOB_ID} completed with warnings.'
+            - uuid: 12d19ec30f144b0ba8954d0f6fbacaa0
+              name: 'Duplicati Job {#JOB_ID}: symlinks added'
+              type: TRAP
+              key: 'duplicati.job.backup.symlinks.added[{#JOB_ID}]'
+              trends: 7d
+            - uuid: a46dcdba2c954f7fb1a829769cba8b88
+              name: 'Duplicati Job {#JOB_ID}: symlinks deleted'
+              type: TRAP
+              key: 'duplicati.job.backup.symlinks.deleted[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 1254e5a191164459ba208e0f013110af
+              name: 'Duplicati Job {#JOB_ID}: symlinks modified'
+              type: TRAP
+              key: 'duplicati.job.backup.symlinks.modified[{#JOB_ID}]'
+              trends: 7d
+            - uuid: fc20c9fd224f43b39175f66640468aa8
+              name: 'Duplicati Job {#JOB_ID}: time begin'
+              type: TRAP
+              key: 'duplicati.job.backup.time.begin[{#JOB_ID}]'
+              trends: 7d
+              units: unixtime
+            - uuid: 6b7d3a2b54ae4e3b8021b0dd16add3a3
+              name: 'Duplicati Job {#JOB_ID}: time duration'
+              type: TRAP
+              key: 'duplicati.job.backup.time.duration[{#JOB_ID}]'
+              trends: 7d
+              units: s
+              trigger_prototypes:
+                - uuid: 32e96f44e5b04128a40c7adb2169e324
+                  expression: 'last(/Duplicati Backups/duplicati.job.backup.time.duration[{#JOB_ID}]) > {$BACKUP.DURATION.MAX:"{#JOB_ID}"}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'last(/Duplicati Backups/duplicati.job.backup.time.duration[{#JOB_ID}]) < ({$BACKUP.DURATION.MAX:"{#JOB_ID}"} * 0.8)'
+                  correlation_mode: TAG_VALUE
+                  correlation_tag: 'duplicati_job_{#JOB_ID}'
+                  name: 'Duplicati job {#JOB_ID}: Backup duration too long'
+                  priority: WARNING
+                  description: 'Backup job {#JOB_ID} took longer than expected. It may be struggling with data volume or network speed.'
+            - uuid: 4354bf1daf964e43836aa6bb4ca6c000
+              name: 'Duplicati Job {#JOB_ID}: time end'
+              type: TRAP
+              key: 'duplicati.job.backup.time.end[{#JOB_ID}]'
+              trends: 7d
+              units: unixtime
+              trigger_prototypes:
+                - uuid: 09f3e48ee74342b58f5e98713298df86
+                  expression: 'nodata(/Duplicati Backups/duplicati.job.backup.time.end[{#JOB_ID}],5m)=1'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'nodata(/Duplicati Backups/duplicati.job.backup.time.end[{#JOB_ID}],5m)=0'
+                  correlation_mode: TAG_VALUE
+                  correlation_tag: 'duplicati_job_{#JOB_ID}'
+                  name: 'Duplicati Job {#JOB_ID}: No recent backup'
+                  status: DISABLED
+                  priority: WARNING
+                  description: '{#JOB_ID} didn''t completed a backup job in {$MAX.BKP.AGE}.'
+            - uuid: f19e34d39d054194b25c1c4887ab0e5d
+              name: 'Duplicati Job {#JOB_ID}: warnings count'
+              type: TRAP
+              key: 'duplicati.job.backup.warnings[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 6d6c813b5c9a48c782cfeb5d7d6117cf
+              name: 'Duplicati Job {#JOB_ID}: test backend parsed result'
+              type: TRAP
+              key: 'duplicati.job.test.backend.result[{#JOB_ID}]'
+              value_type: TEXT
+            - uuid: 42efdc1a6bfb47bcb5952ec12f343546
+              name: 'Duplicati Job {#JOB_ID}: test error count'
+              type: TRAP
+              key: 'duplicati.job.test.errors[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 16d862f89b8a4a30b1ae13ccfc976a76
+              name: 'Duplicati Job {#JOB_ID}: test parsed result'
+              type: TRAP
+              key: 'duplicati.job.test.result[{#JOB_ID}]'
+              value_type: TEXT
+            - uuid: 96921bcd15d7464a9a74ccf6ba9c4afd
+              name: 'Duplicati Job {#JOB_ID}: test verifications'
+              type: TRAP
+              key: 'duplicati.job.test.verifications[{#JOB_ID}]'
+              trends: 7d
+            - uuid: 3680339345cf46b5b91b05e1bafa5cb7
+              name: 'Duplicati Job {#JOB_ID}: test warning count'
+              type: TRAP
+              key: 'duplicati.job.test.warnings[{#JOB_ID}]'
+              trends: 7d
+          trigger_prototypes:
+            - uuid: 7fc165224ce146c69982c82c435229a8
+              expression: 'last(/Duplicati Backups/duplicati.job.backup.backend.quota.free[{#JOB_ID}]) < ({$BACKEND.QUOTA.WARNING.PERCENT} * last(/Duplicati Backups/duplicati.job.backup.backend.quota.total[{#JOB_ID}]) / 100) and last(/Duplicati Backups/duplicati.job.backup.backend.quota.total[{#JOB_ID}]) > 0'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'last(/Duplicati Backups/duplicati.job.backup.backend.quota.free[{#JOB_ID}]) > ({$BACKEND.QUOTA.OK.PERCENT} * last(/Duplicati Backups/duplicati.job.backup.backend.quota.total[{#JOB_ID}]) / 100)'
+              correlation_mode: TAG_VALUE
+              correlation_tag: 'duplicati_job_{#JOB_ID}'
+              name: 'Duplicati job {#JOB_ID}: Backend storage quota low'
+              status: DISABLED
+              priority: WARNING
+              description: 'Free space on the backend storage for job {#JOB_ID} is running low ({$BACKEND.QUOTA.WARNING.PERCENT}%).'
+            - uuid: 38712d7932b1494ea48b2a33e466f47a
+              expression: 'find(/Duplicati Backups/duplicati.job.backup.result[{#JOB_ID}],,"like","Error|Fatal")=1 or find(/Duplicati Backups/duplicati.job.backup.fatal[{#JOB_ID}],,"like","True")=1'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'find(/Duplicati Backups/duplicati.job.backup.result[{#JOB_ID}],,"like","Success|Warning")=1 and find(/Duplicati Backups/duplicati.job.backup.fatal[{#JOB_ID}],,"like","False")=1'
+              correlation_mode: TAG_VALUE
+              correlation_tag: 'duplicati_job_{#JOB_ID}'
+              name: 'Duplicati job {#JOB_ID}: Backup failed'
+              priority: HIGH
+              description: 'Backup job {#JOB_ID} failed with error or fatal.'
+            - uuid: 6c0bec0edefa4d6f9c404ffa840069ee
+              expression: 'find(/Duplicati Backups/duplicati.job.test.result[{#JOB_ID}],,"like","Error|Fatal")=1 or find(/Duplicati Backups/duplicati.job.test.backend.result[{#JOB_ID}],,"like","Error|Fatal")=1'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'find(/Duplicati Backups/duplicati.job.test.result[{#JOB_ID}],,"like","Success|Warning")=1 and find(/Duplicati Backups/duplicati.job.test.backend.result[{#JOB_ID}],,"like","Success|Warning")=1'
+              correlation_mode: TAG_VALUE
+              correlation_tag: 'duplicati_job_{#JOB_ID}'
+              name: 'Duplicati job {#JOB_ID}: Backup verification test failed'
+              priority: HIGH
+              description: 'A verification test for backup job {#JOB_ID} has failed. The integrity of the backup may be compromised.'
+            - uuid: dd52e2c4b0784525b2776d04fcca2938
+              expression: 'last(/Duplicati Backups/duplicati.job.backup.errors[{#JOB_ID}]) > {$ERROR.COUNT.THRESHOLD} or last(/Duplicati Backups/duplicati.job.backup.warnings[{#JOB_ID}]) > {$WARNING.COUNT.THRESHOLD}'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'last(/Duplicati Backups/duplicati.job.backup.errors[{#JOB_ID}]) <= {$ERROR.COUNT.THRESHOLD} and last(/Duplicati Backups/duplicati.job.backup.warnings[{#JOB_ID}]) <= {$WARNING.COUNT.THRESHOLD}'
+              correlation_mode: TAG_VALUE
+              correlation_tag: 'duplicati_job_{#JOB_ID}'
+              name: 'Duplicati job {#JOB_ID}: High number of errors or warnings'
+              priority: AVERAGE
+              description: 'Backup job {#JOB_ID} completed but with a high number of errors or warnings. Review the logs for details.'
+          graph_prototypes:
+            - uuid: 2781c43cc5fe403980ec3d6bdee64450
+              name: 'Duplicati Job {#JOB_ID}: Backend Network Traffic'
+              graph_items:
+                - drawtype: FILLED_REGION
+                  color: 00CC00
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.bytes.uploaded[{#JOB_ID}]'
+                - drawtype: FILLED_REGION
+                  color: 1A5CFF
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.bytes.downloaded[{#JOB_ID}]'
+            - uuid: 48fcae0fea634a15b92baf53fbae7dcf
+              name: 'Duplicati Job {#JOB_ID}: Backend Storage Quota'
+              type: STACKED
+              graph_items:
+                - color: 00CC00
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.quota.free[{#JOB_ID}]'
+                - color: CC0000
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.quota.assigned[{#JOB_ID}]'
+            - uuid: 0f369b1ae4994e9aa13be635eeb858be
+              name: 'Duplicati Job {#JOB_ID}: Backup Duration'
+              graph_items:
+                - drawtype: FILLED_REGION
+                  color: 00CC00
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.time.duration[{#JOB_ID}]'
+            - uuid: 85911419f5054342896569c45f1ad95e
+              name: 'Duplicati Job {#JOB_ID}: Backup File Statistics'
+              type: STACKED
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.files.known[{#JOB_ID}]'
+                - color: FF9900
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.files.unknown[{#JOB_ID}]'
+                - color: 1A5CFF
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.files.uploaded[{#JOB_ID}]'
+            - uuid: d16327eca3794bab9508ae670c0832c4
+              name: 'Duplicati Job {#JOB_ID}: Backup Timeline'
+              graph_items:
+                - drawtype: BOLD_LINE
+                  color: 00CC00
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.time.begin[{#JOB_ID}]'
+                - drawtype: BOLD_LINE
+                  color: 1A5CFF
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.time.end[{#JOB_ID}]'
+                - drawtype: BOLD_LINE
+                  color: FF9900
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.time.last_backup[{#JOB_ID}]'
+            - uuid: af8e42657fb04db499bd3be693a9c481
+              name: 'Duplicati Job {#JOB_ID}: Data Volume Processed'
+              type: STACKED
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.files.added_size[{#JOB_ID}]'
+                - color: F63100
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.files.deleted_size[{#JOB_ID}]'
+                - color: 2774A4
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.files.examined_size[{#JOB_ID}]'
+                - color: F7941D
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.files.modified_size[{#JOB_ID}]'
+            - uuid: a5264e42f33b4a0fbe9066507755f0cc
+              name: 'Duplicati Job {#JOB_ID}: Errors and Warnings'
+              graph_items:
+                - drawtype: BOLD_LINE
+                  color: CC0000
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.errors[{#JOB_ID}]'
+                - drawtype: BOLD_LINE
+                  color: FF9900
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.warnings[{#JOB_ID}]'
+                - drawtype: BOLD_LINE
+                  color: 9900CC
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.files.with_error[{#JOB_ID}]'
+            - uuid: f5dd5b07aa474e8b972b89d43b441dbe
+              name: 'Duplicati Job {#JOB_ID}: File Operations Count'
+              type: STACKED
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.files.added[{#JOB_ID}]'
+                - color: F63100
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.files.deleted[{#JOB_ID}]'
+                - color: 2774A4
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.files.examined[{#JOB_ID}]'
+                - color: F7941D
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.files.modified[{#JOB_ID}]'
+            - uuid: cf5c03aceaf44ec59d8956ebf6e044e0
+              name: 'Duplicati Job {#JOB_ID}: Performance Metrics'
+              graph_items:
+                - drawtype: BOLD_LINE
+                  color: 00CC00
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.calls[{#JOB_ID}]'
+                - drawtype: BOLD_LINE
+                  color: 1A5CFF
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.retry[{#JOB_ID}]'
+                - drawtype: BOLD_LINE
+                  color: FF9900
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.backup.backend.errors[{#JOB_ID}]'
+            - uuid: 914ac6691fce4664838677e404954260
+              name: 'Duplicati Job {#JOB_ID}: Test Results'
+              graph_items:
+                - drawtype: BOLD_LINE
+                  color: 00CC00
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.test.verifications[{#JOB_ID}]'
+                - drawtype: BOLD_LINE
+                  color: CC0000
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.test.errors[{#JOB_ID}]'
+                - drawtype: BOLD_LINE
+                  color: FF9900
+                  item:
+                    host: 'Duplicati Backups'
+                    key: 'duplicati.job.test.warnings[{#JOB_ID}]'
+      macros:
+        - macro: '{$BACKEND.QUOTA.OK.PERCENT}'
+          value: '20'
+          description: 'Free space percentage on backend that is considered acceptable for recovery.'
+        - macro: '{$BACKEND.QUOTA.WARNING.PERCENT}'
+          value: '15'
+          description: 'Free space percentage on backend that triggers a warning.'
+        - macro: '{$BACKUP.DURATION.MAX}'
+          value: 8h
+          description: 'Maximum expected duration for a backup job before triggering a warning.'
+        - macro: '{$ERROR.COUNT.THRESHOLD}'
+          value: '0'
+          description: 'Number of errors considered acceptable (0 is usually best).'
+        - macro: '{$FILES.ERROR.THRESHOLD}'
+          value: '1'
+          description: 'How much files with error is acceptable.'
+        - macro: '{$MAX.BKP.AGE}'
+          value: 24h
+          description: 'The maximum amount of time a backup job can be off.'
+        - macro: '{$MIN.BKP.AGE}'
+          value: 10m
+          description: 'The minimum amount of time a backup job can be off.'
+        - macro: '{$SYSTEMD.NAME.SERVICE.MATCHES}'
+          value: ^duplicati\.service$
+          description: 'Filter of systemd service units by name.'
+        - macro: '{$SYSTEMD.NAME.SOCKET.MATCHES}'
+          value: ^duplicati\.socket$
+          description: 'Filter of systemd socket units by name.'
+        - macro: '{$SYSTEMD.UNITFILESTATE.SERVICE.MATCHES}'
+          value: '.*'
+          description: 'Filter of systemd service units by unit file state.'
+        - macro: '{$SYSTEMD.UNITFILESTATE.SOCKET.MATCHES}'
+          value: '.*'
+          description: 'Filter of systemd socket units by unit file state.'
+        - macro: '{$UNKNOWN.FILES.THRESHOLD}'
+          value: '10'
+          description: 'Threshold for number of unknown files in the repository to trigger an alert.'
+        - macro: '{$UPLOAD.VOLUME.MAX}'
+          value: 1000G
+          description: 'Maximum expected data upload volume for an incremental backup job.'
+        - macro: '{$WARNING.COUNT.THRESHOLD}'
+          value: '5'
+          description: 'Number of warnings considered acceptable before triggering an alert.'

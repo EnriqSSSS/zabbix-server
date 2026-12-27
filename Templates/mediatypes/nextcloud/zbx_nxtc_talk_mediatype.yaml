@@ -1,0 +1,84 @@
+# Based of: https://github.com/MartinixH/zabbix-media-nextcloud
+
+zabbix_export:
+  version: '7.2'
+  media_types:
+    - name: Nextcloud
+      type: WEBHOOK
+      parameters:
+        - name: eventid
+          value: '{EVENT.ID}'
+        - name: mention
+          value: ''
+        - name: message
+          value: '{ALERT.MESSAGE}'
+        - name: password
+          value: 
+        - name: sendto
+          value: 
+        - name: serverurl
+          value: ''
+        - name: subject
+          value: '{ALERT.SUBJECT}'
+        - name: user
+          value: zabbix-bot
+      attempts: '5'
+      script_name: zbx_nxtc_talk.js
+      timeout: 60s
+      message_templates:
+        - event_source: TRIGGERS
+          operation_mode: PROBLEM
+          subject: '🚨 {EVENT.SEVERITY}: {EVENT.NAME}'
+          message: |
+            ### 🚨 **Problem Detected**
+            **Host:** {HOST.NAME}  
+            **Trigger:** {EVENT.NAME}  
+            **Severity:** **{EVENT.SEVERITY}**  
+            **Início:** {EVENT.DATE} ⏰ {EVENT.TIME}  
+            **Operational Data:** `{EVENT.OPDATA}`  
+            **Link:** {TRIGGER.URL}
+        - event_source: TRIGGERS
+          operation_mode: RECOVERY
+          subject: '✅ Solved: {EVENT.NAME}'
+          message: |
+            ### ✅ **Problem Solved**
+            **Trigger:** {EVENT.NAME}  
+            **Host:** {HOST.NAME}  
+            **Duration:** {EVENT.DURATION}  
+            **Solved in:** {EVENT.RECOVERY.DATE} ⏰ {EVENT.RECOVERY.TIME}
+        - event_source: TRIGGERS
+          operation_mode: UPDATE
+          subject: '🔄 Update: {EVENT.NAME}'
+          message: |
+            ### 🔄 **Problem Update**
+            **Trigger:** {EVENT.NAME}  
+            **Host:** {HOST.NAME}  
+            **Action:** {USER.FULLNAME} {EVENT.UPDATE.ACTION}  
+            **When:** {EVENT.UPDATE.DATE} ⏰ {EVENT.UPDATE.TIME}  
+            **Status:** **{EVENT.STATUS}**  
+            **Problem Age:** {EVENT.AGE}  
+            **Message:**  
+            > {EVENT.UPDATE.MESSAGE}
+        - event_source: DISCOVERY
+          operation_mode: PROBLEM
+          subject: '🔍 Discovry: {DISCOVERY.DEVICE.STATUS} in {DISCOVERY.DEVICE.IPADDRESS}'
+          message: |
+            ### 🔍 **New Device**
+            **Rule:** {DISCOVERY.RULE.NAME}  
+            **IP:** {DISCOVERY.DEVICE.IPADDRESS}  
+            **DNS:** {DISCOVERY.DEVICE.DNS}  
+            **Status:** {DISCOVERY.DEVICE.STATUS}  
+            **Uptime:** {DISCOVERY.DEVICE.UPTIME}  
+            ---
+            **Service:** {DISCOVERY.SERVICE.NAME}  
+            **Port:** {DISCOVERY.SERVICE.PORT}  
+            **Service Status:** {DISCOVERY.SERVICE.STATUS}  
+            **Service Updatime:** {DISCOVERY.SERVICE.UPTIME}
+        - event_source: AUTOREGISTRATION
+          operation_mode: PROBLEM
+          subject: '🖥️ New Host Registred: {HOST.HOST}'
+          message: |
+            ### 🖥️ **Auto-Register**
+            **Host:** {HOST.HOST}  
+            **IP:** {HOST.IP}  
+            **Port:** {HOST.PORT}
